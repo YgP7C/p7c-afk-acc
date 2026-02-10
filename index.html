@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P7C AFK ACC</title>
+    <style>
+        body { background: #000; color: #0f0; font-family: 'Arial Black', sans-serif; text-align: center; }
+        h1 { font-size: 50px; color: #fff; text-shadow: 0 0 20px #0f0, 0 0 40px #0f0; margin-top: 30px; }
+        .sub-title { font-size: 15px; letter-spacing: 5px; color: #0f0; margin-bottom: 20px; }
+        .panel { border: 3px solid #0f0; border-radius: 20px; padding: 25px; width: 85%; max-width: 450px; margin: 0 auto; box-shadow: 0 0 30px rgba(0,255,0,0.3); background: #0a0a0a; }
+        textarea, input { width: 90%; background: #000; color: #0f0; border: 1px solid #0f0; padding: 12px; margin: 8px 0; border-radius: 8px; font-family: monospace; }
+        button { background: #0f0; color: #000; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 95%; font-size: 16px; margin-top: 10px; box-shadow: 0 0 15px #0f0; }
+        button:hover { background: #fff; box-shadow: 0 0 25px #fff; }
+        #log { background: #000; border: 1px dashed #0f0; height: 130px; overflow-y: scroll; text-align: left; padding: 10px; font-size: 12px; margin-top: 15px; color: #0f0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>P7C AFK ACC</h1>
+    <div class="sub-title">24/7 VOICE CHANNEL STAYER</div>
+    <div class="panel">
+        <textarea id="tokens" placeholder="PASTE TOKENS (comma separated)"></textarea>
+        <input type="text" id="guildId" placeholder="SERVER ID (GUILD ID)">
+        <input type="text" id="channelId" placeholder="VOICE CHANNEL ID">
+        <button onclick="connectVC()">🚀 START AFK SQUAD</button>
+        <div id="log">>> SYSTEM READY. AWAITING TOKENS...</div>
+    </div>
+
+    <script>
+        const log = document.getElementById('log');
+        function addLog(msg, color="#0f0") {
+            log.innerHTML += `<span style="color:${color}">[SYSTEM] ${msg}</span><br>`;
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function connectVC() {
+            const tokens = document.getElementById('tokens').value.split(',').map(t => t.trim());
+            const guildId = document.getElementById('guildId').value.trim();
+            const channelId = document.getElementById('channelId').value.trim();
+
+            if(!tokens[0] || !guildId || !channelId) return alert("Kulang ng info pre!");
+
+            addLog(`CONNECTING ${tokens.length} ACCOUNTS...`, "#fff");
+
+            tokens.forEach((token, index) => {
+                const ws = new WebSocket('wss://gateway.discord.gg/?v=9&encoding=json');
+                ws.onopen = () => {
+                    ws.send(JSON.stringify({ op: 2, d: { token: token, properties: { $os: 'linux', $browser: 'chrome', $device: 'pc' } } }));
+                };
+                ws.onmessage = (e) => {
+                    const { t, op, d } = JSON.parse(e.data);
+                    if (op === 10) setInterval(() => ws.send(JSON.stringify({ op: 1, d: null })), d.heartbeat_interval);
+                    if (t === 'READY') {
+                        addLog(`ACC ${index+1}: ONLINE & AFK ✅`);
+                        ws.send(JSON.stringify({ op: 4, d: { guild_id: guildId, channel_id: channelId, self_mute: true, self_deaf: true } }));
+                    }
+                };
+                ws.onclose = () => {
+                    addLog(`ACC ${index+1}: RECONNECTING...`, "#ff0");
+                    setTimeout(connectVC, 5000);
+                };
+            });
+        }
+    </script>
+</body>
+</html>
+
